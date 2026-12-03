@@ -38,11 +38,29 @@ firmaec entrada.pdf salida_firmado.pdf \
 - `--anchor-text`: coloca la estampa justo debajo de ese texto en la última página. Si no, usa `--x-mm/--y-mm`.
 - `--no-stamp`: firma invisible (solo la firma criptográfica).
 
-### PIN del certificado
+### Certificado y PIN: dónde va cada cosa
 
-Nunca lo pongas en la línea de comandos en uso normal. Orden de lectura:
+No hay ruta obligatoria — lo importante son los **permisos** (`chmod 600`). Configuración típica:
 
-1. `--pin` (útil en pipelines controlados)
+| Qué | Dónde | Cómo lo lee el CLI |
+|-----|-------|--------------------|
+| Certificado `.p12` | `~/.certs/firma.p12` (o donde quieras, `chmod 600`) | `--p12 ruta` o variable `FIRMAEC_P12` |
+| PIN (archivo) | `~/.certs/firma.pin` (`chmod 600`, solo el número) | `--pin-file ruta` |
+| PIN (entorno) | — | variable `FIRMAEC_PIN` |
+| PIN (macOS) | Llaveros: `security add-generic-password -a $USER -s firmaec -w` | automático (servicio `firmaec`) |
+| PIN (interactivo) | — | lo pregunta al correr, no queda en ningún historial |
+
+```bash
+mkdir -p ~/.certs && chmod 700 ~/.certs
+cp ~/Downloads/mi_certificado.p12 ~/.certs/ && chmod 600 ~/.certs/mi_certificado.p12
+echo "1234" > ~/.certs/firma.pin && chmod 600 ~/.certs/firma.pin
+```
+
+Nunca lo pongas en la línea de comandos con `--pin` en uso normal (queda en el historial del shell), ni lo escribas en un chat con un agente de IA.
+
+### PIN del certificado (orden de lectura)
+
+1. `--pin` (útil en pipelines controlados, pero queda en el historial del shell)
 2. Variable de entorno `FIRMAEC_PIN`
 3. `--pin-file` (archivo de texto, `chmod 600`)
 4. **Llaveros de macOS**: servicio `firmaec` (guárdalo con

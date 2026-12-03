@@ -235,6 +235,10 @@ def main():
         from firmaec.wallet import wallet_main
         wallet_main(sys.argv[2:])
         return
+    if len(sys.argv) > 1 and sys.argv[1] == "validate":
+        from firmaec.validate import validate_main
+        validate_main(sys.argv[2:])
+        return
     ap = argparse.ArgumentParser(
         prog="firmaec",
         description="Firma PDFs con certificado .p12 de firma electrónica "

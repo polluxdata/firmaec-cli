@@ -9,10 +9,12 @@ venv/
 .pytest_cache/
 .coverage
 
-# Nunca certificados, claves ni PINs
+# Nunca certificados, claves ni PINs — EXCEPTO los trust roots públicos
+# de las EC (certificados raíz publicados por las propias EC, sin clave).
 *.p12
 *.pfx
 *.pem
 *.key
 *.pin
 secrets/
+!src/firmaec/trust_roots/**/*.pem

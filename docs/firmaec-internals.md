@@ -1,11 +1,18 @@
 # Internals de FirmaEC (código fuente MINTEL)
 
-Fuente: grupo GitLab `minka.gob.ec/mintel/ge/firmaec` (repositorio oficial, GPLv3).
-Repos públicos: `firmadigital-libreria` (core), `firmadigital-servicio`,
+Fuente: grupo GitLab `minka.gob.ec/mintel/ge/firmaec/firmadigital-libreria`
+(repositorio oficial, AGPLv3 — la ruta antigua `minkel/ge/firmaec` por
+fuera ya no sirve; el zip público está bajo el subgrupo `firmaec`).
+Repos del grupo: `firmadigital-libreria` (core), `firmadigital-servicio`,
 `firmadigital-api`, `firmadigital-tester`, `firmadigital_drupal`, `firmaec-6`
 (app de escritorio — exige login). Descarga zip público:
-`https://minka.gob.ec/<grupo>/<repo>/-/archive/master/<repo>-master.zip`
+`https://minka.gob.ec/mintel/ge/firmaec/firmadigital-libreria/-/archive/master/firmadigital-libreria-master.zip`
 (si devuelve HTML, es privado).
+
+Los trust roots de este paquete (`src/firmaec/trust_roots/`) se extrajeron
+de los archivos `certificate/ec/<ec>/cert/*.java` de esa librería: son los
+certificados públicos (raíz/intermedios) que las propias EC publican para
+distribución; el código AGPLv3 NO se copió, solo los datos de certificado.
 
 ## Cómo firma FirmaEC
 

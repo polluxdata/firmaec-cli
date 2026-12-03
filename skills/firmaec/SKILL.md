@@ -53,16 +53,12 @@ firmaec entrada.pdf salida_firmado.pdf \
 
 ## QA después de firmar (siempre)
 
-1. Cobertura e integridad de la firma:
-
-```python
-from pyhanko.pdf_utils.reader import PdfFileReader
-from pyhanko.sign.validation import validate_pdf_signature, SignatureCoverageLevel
-with open("salida_firmado.pdf", "rb") as f:
-    sig = PdfFileReader(f).embedded_signatures[0]
-    status = validate_pdf_signature(sig)
-assert status.intact and status.coverage == SignatureCoverageLevel.ENTIRE_FILE
+```bash
+firmaec validate salida_firmado.pdf
 ```
+
+Valida integridad, cobertura ENTIRE_FILE y confianza contra los trust
+roots de las EC (embebidos). Exit 0 = firma válida y confiable.
 
 2. Render visual de la última página (pymupdf/fitz a 150 dpi) y confirmar
    que la estampa no tapa texto vecino. Si se va a juzgar un posible recorte

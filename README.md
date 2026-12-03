@@ -132,12 +132,20 @@ El flujo seguro para agentes (también aplica a Claude Code, Codex, OpenCode o c
 ## Roadmap
 
 - [ ] Publicación en PyPI (`pipx install firmaec-cli`)
-- [ ] Validación con trust roots de las EC ecuatorianas extraídos de la librería MINTEL
+- [x] Validación con trust roots de las EC ecuatorianas (embebidos, sin descargas en runtime)
 - [ ] Soporte multi-firma (varios firmantes en un PDF)
 
 ## Verificar una firma
 
-El PDF firmado se valida en <https://www.firmadigital.gob.ec> (cargando el archivo) o con cualquier validador PAdES. Para validación programática de confianza completa, agrega los PEM de las raíces/intermedias de las EC ecuatorianas como trust roots (ver docs).
+```bash
+firmaec validate documento_firmado.pdf
+```
+
+Valida cada firma del PDF — integridad, cobertura y **confianza criptográfica** — contra los **trust roots de las 16 EC ecuatorianas acreditadas por ARCOTEL** (Security Data, Banco Central, Dátil, Uanataca, ANFAC, AppFirmas, ArgosData, CorpNewBest, Darkcam, Digercic, FirmaSegura, Lazzate, Letmi, PrimeCoreLat, Alpha Technologies, Consejo de la Judicatura) que **van embebidos en el paquete** (70 certificados raíz/intermedios, ~280 KB). Nada se descarga en runtime: validar confianza contra datos bajados por la misma red sería circular, y el paquete funciona offline.
+
+Los PEM provienen de la librería oficial [firmadigital-libreria](https://minka.gob.ec/mintel/ge/firmaec/firmadigital-libreria) (MINTEL) — los certificados son artefactos públicos publicados por las propias EC para su distribución. Si MINTEL acredita una EC nueva, toca actualizar el paquete.
+
+Alternativa oficial: <https://www.firmadigital.gob.ec> (cargando el archivo).
 
 ## Notas de seguridad
 

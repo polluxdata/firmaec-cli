@@ -69,8 +69,8 @@ def _font(paths, size):
 
 
 def get_pin(cli_pin, pin_file):
-    """Orden de lectura: CLI > FIRMA_EC_PIN/FIRMAEC_PIN > pin-file > Llaveros
-    macOS (servicio 'firmaec') > prompt interactivo."""
+    """Orden de lectura: CLI > FIRMAEC_PIN/FIRMA_EC_PIN > pin-file > wallet
+    del sistema (keyring) > Llaveros macOS nativo > prompt interactivo."""
     if cli_pin:
         return cli_pin
     for var in ("FIRMAEC_PIN", "FIRMA_EC_PIN"):
@@ -83,6 +83,16 @@ def get_pin(cli_pin, pin_file):
         val = p.read_text().strip()
         if val:
             return val
+    try:
+        from firmaec import wallet as wallet_mod
+        pin = wallet_mod.wallet_get_pin()
+        if pin:
+            print("PIN: leído del wallet del sistema")
+            return pin
+    except RuntimeError as e:
+        print(f"AVISO: {e}", file=sys.stderr)
+    except Exception:
+        pass
     if sys.platform == "darwin":
         try:
             out = subprocess.check_output(
@@ -107,13 +117,13 @@ def get_identificacion(cli_id):
     return None
 
 
-def cert_info(p12_path, pin):
-    """Carga el .p12 con `cryptography` y devuelve (cert, nombre_cn).
+def cert_info(p12_data, pin):
+    """Carga el .p12 (bytes) con `cryptography` y devuelve (cert, nombre_cn).
     Sirve para mostrar vigencia y derivar el nombre del firmante."""
     from cryptography.hazmat.primitives.serialization import pkcs12
     from cryptography.x509.oid import NameOID
     _, cert, _ = pkcs12.load_key_and_certificates(
-        Path(p12_path).read_bytes(), pin.encode())
+        p12_data, pin.encode())
     if cert is None:
         return None, None
     cns = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)
@@ -221,14 +231,25 @@ def overlay_stamp(src_path, stamp_pdf, x_pt, y_pt):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "wallet":
+        from firmaec.wallet import wallet_main
+        wallet_main(sys.argv[2:])
+        return
     ap = argparse.ArgumentParser(
         prog="firmaec",
         description="Firma PDFs con certificado .p12 de firma electrónica "
-                    "Ecuador (PAdES + sello de tiempo TSA, flujo FirmaEC).")
+                    "Ecuador (PAdES + sello de tiempo TSA, flujo FirmaEC). "
+                    "'firmaec wallet ...' administra certificado y PIN en el "
+                    "wallet del sistema.")
     ap.add_argument("entrada", help="PDF de entrada")
     ap.add_argument("salida", help="PDF firmado de salida")
     ap.add_argument("--p12", default=os.environ.get("FIRMAEC_P12"),
                     help="certificado .p12 (o variable FIRMAEC_P12)")
+    ap.add_argument("--p12-wallet", action="store_true",
+                    help="leer el certificado del wallet del sistema "
+                         "(Llaveros macOS / Secret Service Linux; requiere "
+                         '"firmaec-cli[wallet]"; guardarlo con '
+                         "'firmaec wallet store-cert')")
     ap.add_argument("--pin", default=None,
                     help="PIN (mejor: FIRMAEC_PIN, --pin-file o prompt)")
     ap.add_argument("--pin-file", default=None,
@@ -258,16 +279,29 @@ def main():
                     help="firmar sin sello de tiempo (solo pruebas)")
     args = ap.parse_args()
 
-    if not args.p12:
-        sys.exit("FALTA --p12 (ruta al certificado .p12 de tu EC acreditada)")
-    p12 = Path(args.p12).expanduser()
-    if not p12.exists():
-        sys.exit(f"NO EXISTE el certificado: {p12}")
+    if args.p12_wallet:
+        from firmaec import wallet as wallet_mod
+        try:
+            p12_bytes = wallet_mod.wallet_get_cert()
+        except RuntimeError as e:
+            sys.exit(str(e))
+        if p12_bytes is None:
+            sys.exit("NO HAY certificado en el wallet. Guárdalo con: "
+                     "firmaec wallet store-cert <ruta-al-.p12>")
+        print("Certificado: leído del wallet del sistema")
+    else:
+        if not args.p12:
+            sys.exit("FALTA --p12 (ruta al .p12 de tu EC acreditada) "
+                     "o --p12-wallet (certificado en el wallet)")
+        p12 = Path(args.p12).expanduser()
+        if not p12.exists():
+            sys.exit(f"NO EXISTE el certificado: {p12}")
+        p12_bytes = p12.read_bytes()
 
     pin = get_pin(args.pin, args.pin_file)
 
     try:
-        cert, cert_nombre = cert_info(p12, pin)
+        cert, cert_nombre = cert_info(p12_bytes, pin)
     except ValueError:
         sys.exit("PIN incorrecto o archivo .p12 corrupto (el MAC no distingue "
                  "entre ambos). Verifica el PIN del correo de emisión de tu EC.")
@@ -285,7 +319,16 @@ def main():
     else:
         nombre_default = None
 
-    signer = signers.SimpleSigner.load_pkcs12(str(p12), passphrase=pin.encode())
+    # pyHanko solo acepta ruta: volcar los bytes a un tempfile efímero
+    # (NamedTemporaryFile crea con permisos 0600 en POSIX).
+    with tempfile.NamedTemporaryFile(suffix=".p12", delete=False) as tf:
+        tf.write(p12_bytes)
+        tmp_p12 = Path(tf.name)
+    try:
+        signer = signers.SimpleSigner.load_pkcs12(
+            str(tmp_p12), passphrase=pin.encode())
+    finally:
+        tmp_p12.unlink(missing_ok=True)
 
     nombre = args.nombre or nombre_default
     if not nombre:

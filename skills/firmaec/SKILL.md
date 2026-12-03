@@ -26,6 +26,8 @@ which firmaec || pipx install git+https://github.com/polluxdata/firmaec-cli.git
   configurada.
 - PIN: NUNCA pedirlo por chat ni persistirlo en memoria. Configurar una vez
   con el usuario:
+  - wallet del sistema (recomendado): `firmaec wallet store-cert` +
+    `firmaec wallet store-pin` → firmar con `--p12-wallet` y nada más, o
   - archivo de texto `chmod 600` pasado con `--pin-file`, o
   - variable de entorno `FIRMAEC_PIN`, o
   - Llaveros de macOS: `security add-generic-password -a $USER -s firmaec -w`

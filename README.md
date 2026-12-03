@@ -45,8 +45,10 @@ No hay ruta obligatoria — lo importante son los **permisos** (`chmod 600`). Co
 | Qué | Dónde | Cómo lo lee el CLI |
 |-----|-------|--------------------|
 | Certificado `.p12` | `~/.certs/firma.p12` (o donde quieras, `chmod 600`) | `--p12 ruta` o variable `FIRMAEC_P12` |
+| Certificado `.p12` | **Wallet del sistema** (Llaveros macOS / Secret Service Linux) | `--p12-wallet` (ver [Wallet](#wallet-del-sistema-opcional)) |
 | PIN (archivo) | `~/.certs/firma.pin` (`chmod 600`, solo el número) | `--pin-file ruta` |
 | PIN (entorno) | — | variable `FIRMAEC_PIN` |
+| PIN (wallet) | Wallet del sistema | automático (`firmaec wallet store-pin`) |
 | PIN (macOS) | Llaveros: `security add-generic-password -a $USER -s firmaec -w` | automático (servicio `firmaec`) |
 | PIN (interactivo) | — | lo pregunta al correr, no queda en ningún historial |
 
@@ -58,14 +60,42 @@ echo "1234" > ~/.certs/firma.pin && chmod 600 ~/.certs/firma.pin
 
 Nunca lo pongas en la línea de comandos con `--pin` en uso normal (queda en el historial del shell), ni lo escribas en un chat con un agente de IA.
 
-### PIN del certificado (orden de lectura)
+## Wallet del sistema (opcional)
 
-1. `--pin` (útil en pipelines controlados, pero queda en el historial del shell)
-2. Variable de entorno `FIRMAEC_PIN`
-3. `--pin-file` (archivo de texto, `chmod 600`)
-4. **Llaveros de macOS**: servicio `firmaec` (guárdalo con
-   `security add-generic-password -a $USER -s firmaec -w`)
-5. Prompt interactivo
+En lugar de un archivo en disco, el certificado y el PIN pueden vivir en el **wallet del sistema**: **Llaveros de macOS** o **Secret Service de Linux** (gnome-keyring / KWallet vía D-Bus). Ahí quedan cifrados y protegidos por el desbloqueo de tu sesión — alguien con acceso de lectura a tu home no los obtiene.
+
+Requiere el extra opcional:
+
+```bash
+pipx install "firmaec-cli[wallet]"
+```
+
+Guardar certificado y PIN (una sola vez):
+
+```bash
+firmaec wallet store-cert ~/.certs/firma.p12
+firmaec wallet store-pin        # lo pregunta, no queda en el historial del shell
+```
+
+Firmar sin tocar archivos:
+
+```bash
+firmaec entrada.pdf salida_firmado.pdf --p12-wallet --id 1712345678
+# el PIN también sale del wallet; no hace falta pasarlo
+```
+
+Limpiar:
+
+```bash
+firmaec wallet delete
+```
+
+Notas:
+
+- **macOS**: escribir en el Llaveros exige una sesión gráfica desbloqueada (corre `firmaec wallet store-*` desde Terminal en tu escritorio, no por SSH de fondo). Guardado una vez, **leer** funciona desde cualquier contexto, incluidos agentes y cron.
+- **Linux**: necesitas gnome-keyring (o KWallet) y una sesión D-Bus; en un servidor headless el wallet no está disponible y el CLI cae gracefully a `--p12`/`--pin-file`.
+- El archivo en disco (`--p12`) sigue siendo una opción de primera clase: el wallet es una capa adicional de seguridad, no un reemplazo obligatorio.
+- El `.p12` original del que hiciste `store-cert` puedes borrarlo o moverlo a un disco cifrado — el wallet ya tiene la copia.
 
 ## Cómo funciona (y por qué es válido)
 

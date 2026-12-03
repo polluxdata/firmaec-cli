@@ -109,19 +109,42 @@ El análisis técnico del flujo oficial de FirmaEC (librería MINTEL, GPLv3, [mi
 
 ## Usar desde Hermes (u otro agente de IA)
 
-Si usas [Hermes Agent](https://github.com/NousResearch/hermes-agent), este repo incluye una **skill** que le enseña a tu agente a firmar PDFs con esta herramienta. Instálala junto con el CLI:
+Si usas [Hermes Agent](https://github.com/NousResearch/hermes-agent) — o Claude Code, Codex, OpenCode — hay **dos formas** de instalarlo:
+
+### Opción express (una frase)
+
+Dile a tu agente:
+
+> Instala firmaec-cli siguiendo las instrucciones de
+> https://raw.githubusercontent.com/polluxdata/firmaec-cli/main/hermes-install.md
+
+El repo incluye ese archivo (`hermes-install.md`) con la guía completa para agentes: instala el CLI, instala la skill de Hermes, verifica, y sabe qué preguntarte (ruta del `.p12`, cédula/RUC para la TSA) y qué **no** pedir nunca por chat (el PIN).
+
+O directamente en tu terminal, un solo comando:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/polluxdata/firmaec-cli/main/install.sh)
+```
+
+El instalador instala el CLI con pipx y la skill en `$HERMES_HOME/skills/firmaec/` (default `~/.hermes/skills/`). Opciones: `--skill-only`, `--no-skill`.
+
+### Opción paso a paso
 
 ```bash
 # 1. Instalar el CLI
 pipx install git+https://github.com/polluxdata/firmaec-cli.git
 
 # 2. Instalar la skill en Hermes
-git clone https://github.com/polluxdata/firmaec-cli.git /tmp/firmaec-cli
+git clone --depth 1 https://github.com/polluxdata/firmaec-cli.git /tmp/firmaec-cli
 mkdir -p ~/.hermes/skills
 cp -r /tmp/firmaec-cli/skills/firmaec ~/.hermes/skills/
+rm -rf /tmp/firmaec-cli
+
+# 3. Verificar
+firmaec --help
 ```
 
-Con eso puedes decirle a tu agente *"firma este PDF con mi firma electrónica"* y él sabrá qué comando correr, cómo pedirte el PIN sin que pase por el chat, y cómo verificar la firma.
+Con cualquiera de las dos, puedes decirle a tu agente *"firma este PDF con mi firma electrónica"* y él sabrá qué comando correr, cómo manejar el PIN sin que pase por el chat, y cómo validar la firma.
 
 El flujo seguro para agentes (también aplica a Claude Code, Codex, OpenCode o cualquier otro):
 

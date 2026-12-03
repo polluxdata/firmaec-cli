@@ -13,18 +13,14 @@ Es una alternativa a la app oficial **FirmaEC** que replica su flujo criptográf
 ## Instalación
 
 ```bash
-pipx install firmaec-cli        # recomendado (CLI aislado)
-# o
-pip install firmaec-cli
-```
-
-Desde el repo:
-
-```bash
 pipx install git+https://github.com/polluxdata/firmaec-cli.git
+# o
+pip install git+https://github.com/polluxdata/firmaec-cli.git
 ```
 
 Requiere Python ≥ 3.10. La TSA y la validación funcionan igual en macOS y Linux.
+
+> Publicación en PyPI (`pipx install firmaec-cli`): planificada, ver [Roadmap](#roadmap).
 
 ## Uso
 
@@ -63,7 +59,35 @@ Nunca lo pongas en la línea de comandos en uso normal. Orden de lectura:
 
 El análisis técnico del flujo oficial de FirmaEC (librería MINTEL, GPLv3, [minka.gob.ec/mintel/ge/firmaec](https://minka.gob.ec/mintel/ge/firmaec)) está en [`docs/firmaec-internals.md`](docs/firmaec-internals.md): qué firma, cómo se autentica la TSA, qué codifica el QR y dónde viven los certificados raíz de las EC.
 
-### Verificar una firma
+## Usar desde Hermes (u otro agente de IA)
+
+Si usas [Hermes Agent](https://github.com/NousResearch/hermes-agent), este repo incluye una **skill** que le enseña a tu agente a firmar PDFs con esta herramienta. Instálala junto con el CLI:
+
+```bash
+# 1. Instalar el CLI
+pipx install git+https://github.com/polluxdata/firmaec-cli.git
+
+# 2. Instalar la skill en Hermes
+git clone https://github.com/polluxdata/firmaec-cli.git /tmp/firmaec-cli
+mkdir -p ~/.hermes/skills
+cp -r /tmp/firmaec-cli/skills/firmaec ~/.hermes/skills/
+```
+
+Con eso puedes decirle a tu agente *"firma este PDF con mi firma electrónica"* y él sabrá qué comando correr, cómo pedirte el PIN sin que pase por el chat, y cómo verificar la firma.
+
+El flujo seguro para agentes (también aplica a Claude Code, Codex, OpenCode o cualquier otro):
+
+1. El certificado `.p12` y el PIN viven **en tu disco**, con permisos `600`. El agente solo pasa la ruta.
+2. El PIN se resuelve por `--pin-file` o variable de entorno — **nunca escrito en el chat** (todo lo que escribes al agente queda en el historial de sesión).
+3. El agente corre `firmaec entrada.pdf salida.pdf --p12 ... --id ...` desde su terminal y valida el resultado.
+
+## Roadmap
+
+- [ ] Publicación en PyPI (`pipx install firmaec-cli`)
+- [ ] Validación con trust roots de las EC ecuatorianas extraídos de la librería MINTEL
+- [ ] Soporte multi-firma (varios firmantes en un PDF)
+
+## Verificar una firma
 
 El PDF firmado se valida en <https://www.firmadigital.gob.ec> (cargando el archivo) o con cualquier validador PAdES. Para validación programática de confianza completa, agrega los PEM de las raíces/intermedias de las EC ecuatorianas como trust roots (ver docs).
 

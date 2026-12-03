@@ -10,6 +10,8 @@ Es una alternativa a la app oficial **FirmaEC** que replica su flujo criptográf
 
 > **Validez legal**: la da el **certificado X.509** emitido por la EC acreditada, no la herramienta. Esta herramienta realiza la misma operación criptográfica que FirmaEC; el resultado es un PDF firmado PAdES con sello de tiempo verificable en [firma.digital.gob.ec](https://www.firmadigital.gob.ec) y en cualquier validador PAdES.
 
+> 🤖 **¿Quieres que tu agente de IA lo use?** (Hermes, Claude Code, Codex, OpenCode) → **[Instalación agéntica](#instalación-agéntica-hermes-u-otro-agente-de-ia)** — se instala con una frase.
+
 ## Instalación
 
 ```bash
@@ -21,6 +23,51 @@ pip install git+https://github.com/polluxdata/firmaec-cli.git
 Requiere Python ≥ 3.10. La TSA y la validación funcionan igual en macOS y Linux.
 
 > Publicación en PyPI (`pipx install firmaec-cli`): planificada, ver [Roadmap](#roadmap).
+
+## Instalación agéntica (Hermes u otro agente de IA)
+
+Si usas [Hermes Agent](https://github.com/NousResearch/hermes-agent) — o Claude Code, Codex, OpenCode — hay **dos formas** de instalarlo:
+
+### Opción express (una frase)
+
+Dile a tu agente:
+
+> Instala firmaec-cli siguiendo las instrucciones de
+> https://raw.githubusercontent.com/polluxdata/firmaec-cli/main/hermes-install.md
+
+El repo incluye ese archivo (`hermes-install.md`) con la guía completa para agentes: instala el CLI, instala la skill de Hermes, verifica, y sabe qué preguntarte (ruta del `.p12`, cédula/RUC para la TSA) y qué **no** pedir nunca por chat (el PIN).
+
+O directamente en tu terminal, un solo comando:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/polluxdata/firmaec-cli/main/install.sh)
+```
+
+El instalador instala el CLI con pipx y la skill en `$HERMES_HOME/skills/firmaec/` (default `~/.hermes/skills/`). Opciones: `--skill-only`, `--no-skill`.
+
+### Opción paso a paso
+
+```bash
+# 1. Instalar el CLI
+pipx install git+https://github.com/polluxdata/firmaec-cli.git
+
+# 2. Instalar la skill en Hermes
+git clone --depth 1 https://github.com/polluxdata/firmaec-cli.git /tmp/firmaec-cli
+mkdir -p ~/.hermes/skills
+cp -r /tmp/firmaec-cli/skills/firmaec ~/.hermes/skills/
+rm -rf /tmp/firmaec-cli
+
+# 3. Verificar
+firmaec --help
+```
+
+Con cualquiera de las dos, puedes decirle a tu agente *"firma este PDF con mi firma electrónica"* y él sabrá qué comando correr, cómo manejar el PIN sin que pase por el chat, y cómo validar la firma.
+
+El flujo seguro para agentes (también aplica a Claude Code, Codex, OpenCode o cualquier otro):
+
+1. El certificado `.p12` y el PIN viven **en tu disco**, con permisos `600`. El agente solo pasa la ruta.
+2. El PIN se resuelve por `--pin-file` o variable de entorno — **nunca escrito en el chat** (todo lo que escribes al agente queda en el historial de sesión).
+3. El agente corre `firmaec entrada.pdf salida.pdf --p12 ... --id ...` desde su terminal y valida el resultado.
 
 ## Uso
 
@@ -106,51 +153,6 @@ Notas:
 | 3 | Pide sello de tiempo RFC 3161 a la TSA de Uanataca, autenticado con tu identificación |
 
 El análisis técnico del flujo oficial de FirmaEC (librería MINTEL, GPLv3, [minka.gob.ec/mintel/ge/firmaec](https://minka.gob.ec/mintel/ge/firmaec)) está en [`docs/firmaec-internals.md`](docs/firmaec-internals.md): qué firma, cómo se autentica la TSA, qué codifica el QR y dónde viven los certificados raíz de las EC.
-
-## Usar desde Hermes (u otro agente de IA)
-
-Si usas [Hermes Agent](https://github.com/NousResearch/hermes-agent) — o Claude Code, Codex, OpenCode — hay **dos formas** de instalarlo:
-
-### Opción express (una frase)
-
-Dile a tu agente:
-
-> Instala firmaec-cli siguiendo las instrucciones de
-> https://raw.githubusercontent.com/polluxdata/firmaec-cli/main/hermes-install.md
-
-El repo incluye ese archivo (`hermes-install.md`) con la guía completa para agentes: instala el CLI, instala la skill de Hermes, verifica, y sabe qué preguntarte (ruta del `.p12`, cédula/RUC para la TSA) y qué **no** pedir nunca por chat (el PIN).
-
-O directamente en tu terminal, un solo comando:
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/polluxdata/firmaec-cli/main/install.sh)
-```
-
-El instalador instala el CLI con pipx y la skill en `$HERMES_HOME/skills/firmaec/` (default `~/.hermes/skills/`). Opciones: `--skill-only`, `--no-skill`.
-
-### Opción paso a paso
-
-```bash
-# 1. Instalar el CLI
-pipx install git+https://github.com/polluxdata/firmaec-cli.git
-
-# 2. Instalar la skill en Hermes
-git clone --depth 1 https://github.com/polluxdata/firmaec-cli.git /tmp/firmaec-cli
-mkdir -p ~/.hermes/skills
-cp -r /tmp/firmaec-cli/skills/firmaec ~/.hermes/skills/
-rm -rf /tmp/firmaec-cli
-
-# 3. Verificar
-firmaec --help
-```
-
-Con cualquiera de las dos, puedes decirle a tu agente *"firma este PDF con mi firma electrónica"* y él sabrá qué comando correr, cómo manejar el PIN sin que pase por el chat, y cómo validar la firma.
-
-El flujo seguro para agentes (también aplica a Claude Code, Codex, OpenCode o cualquier otro):
-
-1. El certificado `.p12` y el PIN viven **en tu disco**, con permisos `600`. El agente solo pasa la ruta.
-2. El PIN se resuelve por `--pin-file` o variable de entorno — **nunca escrito en el chat** (todo lo que escribes al agente queda en el historial de sesión).
-3. El agente corre `firmaec entrada.pdf salida.pdf --p12 ... --id ...` desde su terminal y valida el resultado.
 
 ## Roadmap
 

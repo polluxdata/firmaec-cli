@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "firmaec-cli"
+version = "1.0.0"
+description = "Firma PDFs con tu certificado .p12 de firma electrónica Ecuador (EC acreditadas ARCOTEL). CLI que replica el flujo de FirmaEC: PAdES + sello de tiempo TSA."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Fernando José Andrade Palacios" }]
+keywords = ["firma-electronica", "ecuador", "arcotel", "firmaec", "pdf", "pades", "p12"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security :: Cryptography",
+]
+dependencies = [
+    "pyhanko>=0.25",
+    "pypdf>=4.0",
+    "qrcode>=7.4",
+    "Pillow>=10.0",
+    "reportlab>=4.0",
+    "pymupdf>=1.24",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/polluxdata/firmaec-cli"
+Issues = "https://github.com/polluxdata/firmaec-cli/issues"
+
+[project.scripts]
+firmaec = "firmaec.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/firmaec"]

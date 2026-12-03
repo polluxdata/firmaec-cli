@@ -1,0 +1,96 @@
+# firmaec-cli
+
+Firma PDFs desde la terminal (o desde un agente de IA) con tu **certificado .p12 de firma electrónica de Ecuador**, emitido por cualquier entidad acreditada por ARCOTEL (Security Data, Banco Central, Dátil, Uanataca, FirmaSegura, ...).
+
+Es una alternativa a la app oficial **FirmaEC** que replica su flujo criptográfico:
+
+- **PAdES-BES** con PKCS#7/CMS (vía [pyHanko](https://github.com/MatthiasValvekens/pyHanko)).
+- **Sello de tiempo RFC 3161** contra la TSA oficial de Uanataca (`tsa.uanatacaec.com`), autenticada con la identificación del firmante — el mismo mecanismo que usa la app oficial (usuario = contraseña = cédula o RUC).
+- **Estampa visible** estilo FirmaEC: QR con los datos de la firma + bloque de texto, colocable bajo un texto ancla del documento.
+
+> **Validez legal**: la da el **certificado X.509** emitido por la EC acreditada, no la herramienta. Esta herramienta realiza la misma operación criptográfica que FirmaEC; el resultado es un PDF firmado PAdES con sello de tiempo verificable en [firma.digital.gob.ec](https://www.firmadigital.gob.ec) y en cualquier validador PAdES.
+
+## Instalación
+
+```bash
+pipx install firmaec-cli        # recomendado (CLI aislado)
+# o
+pip install firmaec-cli
+```
+
+Desde el repo:
+
+```bash
+pipx install git+https://github.com/polluxdata/firmaec-cli.git
+```
+
+Requiere Python ≥ 3.10. La TSA y la validación funcionan igual en macOS y Linux.
+
+## Uso
+
+```bash
+firmaec entrada.pdf salida_firmado.pdf \
+    --p12 mi_certificado.p12 \
+    --nombre "JUAN PEREZ GOMEZ" \
+    --id 1712345678 \
+    --motivo "Aprobación de contrato" \
+    --anchor-text "Cargo: Gerente General"
+```
+
+- `--p12`: tu certificado (también por variable `FIRMAEC_P12`).
+- `--id`: **cédula** (persona natural) o **RUC** (representante legal / persona jurídica). La TSA oficial autentica con ese valor como usuario y contraseña; sin `--id` no se aplica sello de tiempo (no recomendado).
+- `--anchor-text`: coloca la estampa justo debajo de ese texto en la última página. Si no, usa `--x-mm/--y-mm`.
+- `--no-stamp`: firma invisible (solo la firma criptográfica).
+
+### PIN del certificado
+
+Nunca lo pongas en la línea de comandos en uso normal. Orden de lectura:
+
+1. `--pin` (útil en pipelines controlados)
+2. Variable de entorno `FIRMAEC_PIN`
+3. `--pin-file` (archivo de texto, `chmod 600`)
+4. **Llaveros de macOS**: servicio `firmaec` (guárdalo con
+   `security add-generic-password -a $USER -s firmaec -w`)
+5. Prompt interactivo
+
+## Cómo funciona (y por qué es válido)
+
+| Paso | Qué hace |
+|------|----------|
+| 1 | Genera la estampa visible (QR + texto) y la fusiona en la última página |
+| 2 | Firma PAdES-BES con pyHanko sobre TODO el documento (cobertura `ENTIRE_FILE`, estampa incluida) |
+| 3 | Pide sello de tiempo RFC 3161 a la TSA de Uanataca, autenticado con tu identificación |
+
+El análisis técnico del flujo oficial de FirmaEC (librería MINTEL, GPLv3, [minka.gob.ec/mintel/ge/firmaec](https://minka.gob.ec/mintel/ge/firmaec)) está en [`docs/firmaec-internals.md`](docs/firmaec-internals.md): qué firma, cómo se autentica la TSA, qué codifica el QR y dónde viven los certificados raíz de las EC.
+
+### Verificar una firma
+
+El PDF firmado se valida en <https://www.firmadigital.gob.ec> (cargando el archivo) o con cualquier validador PAdES. Para validación programática de confianza completa, agrega los PEM de las raíces/intermedias de las EC ecuatorianas como trust roots (ver docs).
+
+## Notas de seguridad
+
+- El PIN y el `.p12` **nunca salen de tu máquina**: la herramienta solo habla con la TSA oficial (una petición HTTPS con tu identificación).
+- El `.p12` y el PIN deben tener permisos restringidos (`chmod 600`).
+- No se envía telemetría alguna.
+
+## Desarrollo
+
+```bash
+git clone https://github.com/polluxdata/firmaec-cli.git
+cd firmaec-cli
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[test]"
+pytest -v          # firma un PDF con certificado desechable generado en vuelo
+```
+
+Los tests usan un certificado autofirmado generado con `openssl` — no tocan certificados reales.
+
+## Créditos y licencia
+
+- Análisis del flujo oficial basado en el código fuente de FirmaEC (MINTEL, GPLv3).
+- Criptografía: [pyHanko](https://github.com/MatthiasValvekens/pyHanko), `cryptography`.
+- Estampa y QR replican `QrAppereance.java` de la librería MINTEL.
+
+MIT License — ver [LICENSE](LICENSE).
+
+**Aviso**: esta herramienta facilita la firma pero no constituye asesoría legal. La validez y los casos de uso de la firma electrónica en Ecuador están regulados por la Ley de Comercio Electrónico, Firmas Electrónicas y Mensajes de Datos.
